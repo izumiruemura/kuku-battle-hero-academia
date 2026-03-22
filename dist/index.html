@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>九九バトル ヒーローアカデミア</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Roboto:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    /* ===== リセット・ベース ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --red:    #E53E3E;
+      --red-dark: #C53030;
+      --gray:   #718096;
+      --yellow: #ECC94B;
+      --yellow-dark: #D69E2E;
+      --blue:   #3182CE;
+      --blue-dark: #2B6CB0;
+      --white:  #FFFFFF;
+      --text:   #2D3748;
+      --bg:     #F7FAFC;
+      --radius: 16px;
+      --shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+
+    body {
+      font-family: 'Noto Sans JP', Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== 画面管理 ===== */
+    .screen { display: none; min-height: 100vh; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* ===== ヘッダー ===== */
+    .header {
+      background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+      color: var(--white);
+      text-align: center;
+      padding: 16px 20px 12px;
+      box-shadow: 0 3px 10px rgba(229,62,62,0.4);
+      position: relative;
+    }
+    .header h1 {
+      font-size: clamp(18px, 5vw, 26px);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+    .header .subtitle {
+      font-size: clamp(10px, 3vw, 13px);
+      opacity: 0.9;
+      margin-top: 2px;
+      letter-spacing: 0.1em;
+    }
+
+    /* ===== ホーム画面 ===== */
+    #screen-home {
+      background: linear-gradient(160deg, #fff5f5 0%, #fff 50%, #ebf8ff 100%);
+    }
+
+    /* ヒーローステータスエリア */
+    .hero-status-area {
+      background: var(--white);
+      margin: 16px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border: 3px solid var(--yellow);
+    }
+    .hero-avatar {
+      width: 110px;
+      height: 110px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hero-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 8px rgba(229,62,62,0.35));
+    }
+    .hero-info { flex: 1; }
+    .hero-title {
+      font-size: 11px;
+      color: var(--red);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .hero-name {
+      font-size: clamp(16px, 4vw, 20px);
+      font-weight: 900;
+      color: var(--text);
+      margin: 2px 0 6px;
+    }
+    .hero-level {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .level-badge {
+      background: var(--red);
+      color: var(--white);
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-family: 'Roboto', sans-serif;
+    }
+    .level-label {
+      font-size: 12px;
+      color: var(--gray);
+    }
+
+    /* 経験値バー */
+    .exp-bar-wrapper { }
+    .exp-bar-label {
+      font-size: 10px;
+      color: var(--gray);
+      margin-bottom: 3px;
+    }
+    .exp-bar-bg {
+      background: #EDF2F7;
+      border-radius: 10px;
+      height: 12px;
+      width: 100%;
+      overflow: hidden;
+    }
+    .exp-bar-fill {
+      background: linear-gradient(90deg, var(--yellow), var(--red));
+      height: 100%;
+      border-radius: 10px;
+      width: 30%; /* Step2でJS制御 */
+      transition: width 0.5s ease;
+    }
+
+    /* 段選択エリア */
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gray);
+      text-align: center;
+      letter-spacing: 0.15em;
+      padding: 8px 0 4px;
+    }
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 0 16px 16px;
+    }
+    .stage-btn {
+      background: var(--white);
+      border: 2px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 14px 8px;
+      cursor: pointer;
+      text-align: center;
+      font-family: 'Noto Sans JP', Meiryo, sans-serif;
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .stage-btn:active { transform: scale(0.95); }
+    .stage-btn:hover {
+      border-color: var(--red);
+      box-shadow: 0 4px 14px rgba(229,62,62,0.25);
+      transform: translateY(-2px);
+    }
+    .stage-btn.cleared {
+      border-color: var(--yellow);
+      background: linear-gradient(135deg, #fffff0, #fff);
+    }
+    .stage-btn.cleared::after {
+      content: '✓';
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 12px;
+      color: var(--yellow-dark);
+      font-weight: 900;
+    }
+    .stage-btn .dan-num {
+      font-family: 'Roboto', sans-serif;
+      font-size: clamp(20px, 5vw, 28px);
+      font-weight: 900;
+      color: var(--red);
+      display: block;
+    }
+    .stage-btn .dan-label {
+      font-size: 11px;
+      color: var(--gray);
+      display: block;
+      margin-top: 2px;
+    }
+    /* 全部ボタン */
+    .stage-btn.all-btn {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, var(--red), var(--red-dark));
+      border-color: var(--red-dark);
+      color: var(--white);
+    }
+    .stage-btn.all-btn .dan-num {
+      color: var(--yellow);
+      font-size: clamp(16px, 4vw, 20px);
+    }
+    .stage-btn.all-btn .dan-label { color: rgba(255,255,255,0.85); }
+    .stage-btn.all-btn:hover {
+      box-shadow: 0 6px 20px rgba(229,62,62,0.45);
+      transform: translateY(-2px);
+    }
+
+    /* 10の段ボタン */
+    .stage-btn.ten-btn {
+      grid-column: span 1;
+      background: linear-gradient(135deg, #ebf8ff, #fff);
+      border-color: var(--blue);
+    }
+    .stage-btn.ten-btn .dan-num { color: var(--blue); }
+
+    /* 最強への道プログレス */
+    .road-section {
+      margin: 0 16px 20px;
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      border: 2px solid #E2E8F0;
+    }
+    .road-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gray);
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+    }
+    .road-progress {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .road-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #EDF2F7;
+      border: 2px solid #CBD5E0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--gray);
+      flex-shrink: 0;
+    }
+    .road-dot.cleared {
+      background: var(--yellow);
+      border-color: var(--yellow-dark);
+      color: var(--white);
+    }
+    .road-dot.current {
+      background: var(--red);
+      border-color: var(--red-dark);
+      color: var(--white);
+      box-shadow: 0 0 8px rgba(229,62,62,0.5);
+    }
+    .road-line {
+      flex: 1;
+      height: 3px;
+      background: #EDF2F7;
+      border-radius: 2px;
+    }
+    .road-line.cleared { background: var(--yellow); }
+
+    /* ===== バトル画面 ===== */
+    #screen-battle {
+      background: linear-gradient(160deg, #fff5f5 0%, #fff 60%, #f0fff4 100%);
+    }
+
+    /* バトルヘッダー情報 */
+    .battle-info-bar {
+      background: var(--white);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .back-btn {
+      background: none;
+      border: 2px solid #CBD5E0;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-family: 'Noto Sans JP', Meiryo, sans-serif;
+      font-size: 12px;
+      color: var(--gray);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .back-btn:hover { border-color: var(--red); color: var(--red); }
+    .dan-badge {
+      background: var(--red);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 4px 16px;
+      border-radius: 20px;
+    }
+    .score-display {
+      font-size: 12px;
+      color: var(--gray);
+      text-align: right;
+    }
+    .score-num {
+      font-family: 'Roboto', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--red);
+      display: block;
+    }
+
+    /* バトルゲージ */
+    .battle-gauge-area {
+      padding: 10px 16px 6px;
+    }
+    .gauge-label {
+      font-size: 11px;
+      color: var(--gray);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .gauge-label span { font-weight: 700; }
+    .gauge-bg {
+      background: #EDF2F7;
+      border-radius: 10px;
+      height: 18px;
+      overflow: hidden;
+      border: 2px solid #E2E8F0;
+    }
+    .gauge-fill {
+      background: linear-gradient(90deg, var(--yellow), var(--red));
+      height: 100%;
+      border-radius: 8px;
+      width: 40%; /* Step2でJS制御 */
+      transition: width 0.4s ease;
+      position: relative;
+    }
+    .gauge-fill::after {
+      content: '⚡';
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+    }
+
+    /* キャラクターエリア */
+    .characters-area {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 10px 24px 6px;
+      gap: 10px;
+    }
+    .char-block { text-align: center; flex: 1; }
+    .char-block .char-name {
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .hero-block .char-name { color: var(--blue); }
+    .enemy-block .char-name { color: var(--red); }
+
+    .char-img-wrapper {
+      width: clamp(100px, 28vw, 150px);
+      height: clamp(100px, 28vw, 150px);
+      margin: 0 auto;
+      position: relative;
+    }
+    .char-img-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(49,130,206,0.4));
+    }
+
+    /* 敵キャラ（CSS絵文字） */
+    .enemy-emoji {
+      width: clamp(80px, 22vw, 120px);
+      height: clamp(80px, 22vw, 120px);
+      margin: 0 auto;
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(36px, 10vw, 56px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.35), 0 0 20px rgba(229,62,62,0.3);
+      border: 3px solid #E53E3E;
+    }
+
+    /* HP バー */
+    .hp-bar-wrapper { margin-top: 6px; }
+    .hp-bar-bg {
+      background: #EDF2F7;
+      border-radius: 6px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .hp-bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.4s;
+    }
+    .hero-block .hp-bar-fill { background: var(--blue); width: 100%; }
+    .enemy-block .hp-bar-fill { background: var(--red); width: 70%; }
+    .hp-label { font-size: 10px; color: var(--gray); margin-top: 2px; }
+
+    /* VS バッジ */
+    .vs-badge {
+      font-family: 'Roboto', sans-serif;
+      font-size: clamp(18px, 5vw, 26px);
+      font-weight: 900;
+      color: var(--yellow);
+      text-shadow: 2px 2px 0 var(--red), -1px -1px 0 var(--red-dark);
+      flex-shrink: 0;
+    }
+
+    /* 問題エリア */
+    .question-area {
+      margin: 8px 16px;
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 3px solid var(--red);
+      padding: 20px 16px;
+      text-align: center;
+    }
+    .question-small { font-size: 12px; color: var(--gray); margin-bottom: 6px; }
+    .question-text {
+      font-family: 'Roboto', sans-serif;
+      font-size: clamp(36px, 12vw, 64px);
+      font-weight: 900;
+      color: var(--text);
+      letter-spacing: 0.05em;
+      line-height: 1;
+    }
+    .question-text .answer-blank {
+      color: var(--red);
+      border-bottom: 4px solid var(--red);
+      padding: 0 10px;
+      display: inline-block;
+      min-width: 60px;
+    }
+
+    /* 選択ボタン */
+    .choices-area {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 10px 16px 20px;
+    }
+    .choice-btn {
+      min-height: 72px;
+      border-radius: 14px;
+      border: 3px solid #E2E8F0;
+      background: var(--white);
+      font-family: 'Roboto', 'Noto Sans JP', sans-serif;
+      font-size: clamp(28px, 8vw, 40px);
+      font-weight: 900;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s, background 0.12s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      position: relative;
+      overflow: hidden;
+    }
+    .choice-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      border-color: var(--blue);
+      background: #ebf8ff;
+    }
+    .choice-btn:active { transform: scale(0.94); }
+
+    /* フィードバック表示 */
+    .feedback-overlay {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: rgba(255,255,255,0.95);
+      border-radius: 20px;
+      padding: 20px 40px;
+      text-align: center;
+      z-index: 100;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.25);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+    .feedback-overlay.show { transform: translate(-50%, -50%) scale(1); }
+    .feedback-overlay .feedback-emoji { font-size: 50px; }
+    .feedback-overlay .feedback-text {
+      font-size: 22px;
+      font-weight: 900;
+      margin-top: 8px;
+    }
+    .feedback-overlay.correct { border: 4px solid var(--blue); }
+    .feedback-overlay.correct .feedback-text { color: var(--blue); }
+    .feedback-overlay.wrong { border: 4px solid var(--red); }
+    .feedback-overlay.wrong .feedback-text { color: var(--red); }
+
+    /* ===== ボス討伐演出画面 ===== */
+    #screen-boss {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .boss-clear-badge {
+      background: var(--yellow);
+      color: var(--red-dark);
+      font-size: clamp(14px, 4vw, 20px);
+      font-weight: 900;
+      padding: 8px 30px;
+      border-radius: 30px;
+      display: inline-block;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 16px rgba(236, 201, 75, 0.5);
+      letter-spacing: 0.1em;
+    }
+    .boss-hero-img {
+      width: clamp(150px, 45vw, 220px);
+      height: clamp(150px, 45vw, 220px);
+      margin: 0 auto 16px;
+    }
+    .boss-hero-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 0 24px rgba(236,201,75,0.9));
+    }
+    .boss-title {
+      color: var(--yellow);
+      font-size: clamp(22px, 7vw, 36px);
+      font-weight: 900;
+      text-shadow: 0 0 20px rgba(236,201,75,0.8);
+      margin-bottom: 8px;
+    }
+    .boss-subtitle {
+      color: rgba(255,255,255,0.75);
+      font-size: clamp(12px, 3.5vw, 16px);
+      margin-bottom: 24px;
+    }
+    .level-up-display {
+      background: rgba(255,255,255,0.1);
+      border: 2px solid rgba(236,201,75,0.5);
+      border-radius: 14px;
+      padding: 14px 24px;
+      margin: 0 auto 28px;
+      display: inline-block;
+    }
+    .level-up-label { color: rgba(255,255,255,0.7); font-size: 12px; }
+    .level-up-num {
+      font-family: 'Roboto', sans-serif;
+      font-size: clamp(28px, 8vw, 44px);
+      font-weight: 900;
+      color: var(--yellow);
+    }
+    .level-up-num span { font-size: 0.55em; vertical-align: middle; }
+    .new-title-badge {
+      background: var(--red);
+      color: var(--white);
+      font-size: clamp(13px, 3.5vw, 18px);
+      font-weight: 700;
+      padding: 6px 20px;
+      border-radius: 20px;
+      margin-bottom: 28px;
+      display: inline-block;
+    }
+    .boss-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 280px;
+      margin: 0 auto;
+    }
+    .boss-btn {
+      padding: 16px;
+      border-radius: 14px;
+      border: none;
+      font-family: 'Noto Sans JP', Meiryo, sans-serif;
+      font-size: clamp(14px, 4vw, 18px);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .boss-btn:active { transform: scale(0.96); }
+    .boss-btn.primary {
+      background: var(--yellow);
+      color: var(--red-dark);
+      box-shadow: 0 4px 16px rgba(236,201,75,0.4);
+    }
+    .boss-btn.primary:hover { box-shadow: 0 6px 24px rgba(236,201,75,0.6); transform: translateY(-2px); }
+    .boss-btn.secondary {
+      background: rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.8);
+      border: 2px solid rgba(255,255,255,0.2);
+    }
+    .boss-btn.secondary:hover { background: rgba(255,255,255,0.2); }
+
+    /* 星エフェクト */
+    .stars {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .star {
+      position: absolute;
+      width: 4px; height: 4px;
+      background: var(--yellow);
+      border-radius: 50%;
+      opacity: 0;
+      animation: twinkle 3s infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0; transform: scale(0); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+
+    /* ===== アニメーション ===== */
+    @keyframes heroAttack {
+      0% { transform: translateX(0); }
+      30% { transform: translateX(30px) scale(1.1); }
+      60% { transform: translateX(0) scale(1); }
+    }
+    @keyframes enemyAttack {
+      0% { transform: translateX(0); }
+      30% { transform: translateX(-30px) scale(1.1); }
+      60% { transform: translateX(0) scale(1); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    @keyframes bounce-in {
+      0% { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+    .anim-hero-attack { animation: heroAttack 0.5s ease-out; }
+    .anim-enemy-attack { animation: enemyAttack 0.5s ease-out; }
+    .anim-shake { animation: shake 0.4s ease-out; }
+    .anim-bounce { animation: bounce-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    /* ===== レスポンシブ ===== */
+    @media (max-width: 375px) {
+      .stage-grid { gap: 8px; padding: 0 12px 12px; }
+      .hero-status-area { margin: 12px; padding: 12px; }
+      .road-section { margin: 0 12px 16px; }
+    }
+    @media (min-width: 600px) {
+      .screen { max-width: 480px; margin: 0 auto; box-shadow: 0 0 40px rgba(0,0,0,0.15); }
+      body { background: #e2e8f0; }
+    }
+    @media (min-width: 900px) {
+      .screen { max-width: 520px; }
+    }
+
+    /* ========================================
+       ホーム画面リデザイン（ダークゲームスタイル）
+       ======================================== */
+
+    #screen-home {
+      background: #09091f;
+      background-image:
+        radial-gradient(ellipse 90% 45% at 50% 0%,  rgba(220,38,38,0.32)  0%, transparent 65%),
+        radial-gradient(ellipse 60% 30% at 10% 95%, rgba(49,130,206,0.15)  0%, transparent 55%);
+      overflow-x: hidden;
+    }
+
+    /* 背景グリッド */
+    #screen-home::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    #screen-home > * { position: relative; z-index: 1; }
+
+    /* ホームヘッダー */
+    #screen-home .header {
+      background: transparent;
+      box-shadow: none;
+      padding: 24px 16px 6px;
+    }
+    #screen-home .header h1 {
+      font-size: clamp(18px, 5.5vw, 26px);
+      background: linear-gradient(135deg, #FFD700 0%, #FF8C00 45%, #FF3131 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      filter: drop-shadow(0 0 18px rgba(255,50,50,0.65));
+      letter-spacing: 0.06em;
+    }
+    #screen-home .header .subtitle {
+      color: rgba(255,255,255,0.85);
+      font-size: 11px;
+      letter-spacing: 0.22em;
+    }
+
+    /* ヒーローカード（縦型・大表示）*/
+    #screen-home .hero-status-area {
+      background: linear-gradient(160deg, rgba(255,50,50,0.1) 0%, rgba(12,12,40,0.7) 100%);
+      border: 1px solid rgba(255,50,50,0.22);
+      box-shadow: 0 0 40px rgba(255,50,50,0.12), inset 0 1px 0 rgba(255,255,255,0.07);
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding: 0;
+      margin: 8px 16px 14px;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    /* ヒーロー画像（上部・大きく）*/
+    #screen-home .hero-avatar {
+      width: 100%;
+      height: 190px;
+      border-radius: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+      position: relative;
+    }
+    #screen-home .hero-avatar::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 20px;
+      background: radial-gradient(ellipse, rgba(255,50,50,0.55) 0%, transparent 70%);
+    }
+    #screen-home .hero-avatar img {
+      height: 185px;
+      width: auto;
+      max-width: 72%;
+      object-fit: contain;
+      filter: drop-shadow(0 0 28px rgba(255,80,80,0.75));
+      animation: heroFloat 3.2s ease-in-out infinite;
+    }
+    @keyframes heroFloat {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-8px); }
+    }
+
+    /* ヒーロー情報（下部）*/
+    #screen-home .hero-info {
+      padding: 11px 16px 14px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      background: rgba(0,0,0,0.25);
+    }
+    #screen-home .hero-title  { color: rgba(255,215,0,0.9); font-size: 9px; letter-spacing: 0.25em; }
+    #screen-home .hero-name   { color: #fff; text-shadow: 0 0 18px rgba(255,50,50,0.65); margin: 2px 0 6px; }
+    #screen-home .level-badge { background: linear-gradient(135deg,#FFD700,#FF8C00); color: #1a1a1a; }
+    #screen-home .level-label { color: rgba(255,255,255,0.9); }
+    #screen-home .exp-bar-label { color: rgba(255,255,255,0.85); }
+    #screen-home .exp-bar-bg  { background: rgba(255,255,255,0.08); height: 10px; }
+    #screen-home .exp-bar-fill {
+      background: linear-gradient(90deg, #FF8C00, #FFD700);
+      box-shadow: 0 0 8px rgba(255,180,0,0.5);
+    }
+
+    /* セクションタイトル */
+    #screen-home .section-title {
+      color: rgba(255,255,255,0.9);
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      padding: 4px 16px 8px;
+    }
+
+    /* 段ボタン — ダークグラス */
+    #screen-home .stage-btn {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.09);
+      box-shadow: none;
+    }
+    #screen-home .stage-btn:hover {
+      background: rgba(255,50,50,0.12);
+      border-color: rgba(255,50,50,0.42);
+      box-shadow: 0 0 20px rgba(255,50,50,0.2);
+      transform: translateY(-2px);
+    }
+    #screen-home .stage-btn .dan-num  { color: #FFD700; text-shadow: 0 0 10px rgba(255,215,0,0.4); }
+    #screen-home .stage-btn .dan-label { color: rgba(255,255,255,0.85); }
+
+    #screen-home .stage-btn.cleared {
+      background: rgba(255,215,0,0.07);
+      border-color: rgba(255,215,0,0.22);
+    }
+    #screen-home .stage-btn.cleared::after { color: #FFD700; }
+
+    #screen-home .stage-btn.ten-btn {
+      background: rgba(49,130,206,0.08);
+      border-color: rgba(49,130,206,0.24);
+    }
+    #screen-home .stage-btn.ten-btn .dan-num { color: #63B3ED; text-shadow: 0 0 10px rgba(99,179,237,0.4); }
+
+    #screen-home .stage-btn.all-btn {
+      background: linear-gradient(135deg, rgba(220,38,38,0.52), rgba(140,0,0,0.72));
+      border-color: rgba(255,50,50,0.5);
+      box-shadow: 0 0 24px rgba(255,50,50,0.22), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+    #screen-home .stage-btn.all-btn .dan-num { color: #FFD700; font-size: clamp(14px,4vw,18px); }
+    #screen-home .stage-btn.all-btn:hover {
+      box-shadow: 0 0 36px rgba(255,50,50,0.42), inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+
+    /* 最強への道 */
+    #screen-home .road-section {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      margin: 0 16px 24px;
+    }
+    #screen-home .road-title { color: rgba(255,255,255,0.9); font-size: 11px; letter-spacing: 0.15em; }
+    #screen-home .road-dot   { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.25); color: rgba(255,255,255,0.85); }
+    #screen-home .road-dot.cleared {
+      background: linear-gradient(135deg,#FFD700,#FF8C00);
+      border-color: #FFD700;
+      color: #1a1a1a;
+      box-shadow: 0 0 8px rgba(255,215,0,0.4);
+    }
+    #screen-home .road-dot.current {
+      background: linear-gradient(135deg,#FF3131,#CC0000);
+      border-color: #FF3131;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(255,49,49,0.75);
+    }
+    #screen-home .road-line         { background: rgba(255,255,255,0.08); }
+    #screen-home .road-line.cleared { background: linear-gradient(90deg,#FFD700,#FF8C00); box-shadow: 0 0 4px rgba(255,215,0,0.3); }
+
+    /* PC表示時の外側背景 */
+    @media (min-width: 600px) {
+      body:has(#screen-home.active) { background: #050510; }
+    }
+
+    /* ===== ミュートボタン ===== */
+    #mute-btn {
+      position: fixed;
+      top: 8px; right: 8px;
+      z-index: 999;
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 50%;
+      width: 38px; height: 38px;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+      line-height: 1;
+    }
+    #mute-btn:hover { background: rgba(0,0,0,0.65); }
+  </style>
+</head>
+<body>
+
+<!-- ===== ミュートボタン（全画面共通）===== -->
+<button id="mute-btn" onclick="onToggleMute()" aria-label="おとのせってい">🔊</button>
+
+<!-- ===== フィードバックオーバーレイ ===== -->
+<div class="feedback-overlay" id="feedback-overlay">
+  <div class="feedback-emoji" id="feedback-emoji">⚡</div>
+  <div class="feedback-text" id="feedback-text">せいかい！</div>
+</div>
+
+<!-- ===== ホーム画面 ===== -->
+<div class="screen active" id="screen-home">
+  <div class="header">
+    <h1>⚡ 九九バトル ヒーローアカデミア ⚡</h1>
+    <p class="subtitle">まなんで つよくなろう！</p>
+  </div>
+
+  <!-- ヒーローステータス -->
+  <div class="hero-status-area">
+    <div class="hero-avatar">
+      <img id="hero-img-home" src="images/hero_red.png" alt="ヒーロー">
+    </div>
+    <div class="hero-info">
+      <div class="hero-title">★ HERO STATUS</div>
+      <div class="hero-name">GIGA FALCON</div>
+      <div class="hero-level">
+        <span class="level-badge">Lv. 1</span>
+        <span class="level-label">九九のせんし</span>
+      </div>
+      <div class="exp-bar-wrapper">
+        <div class="exp-bar-label">けいけんち：30 / 100</div>
+        <div class="exp-bar-bg">
+          <div class="exp-bar-fill" id="home-exp-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 段を選ぶ -->
+  <div class="section-title">⚔️ れんしゅうする「だん」をえらぼう！</div>
+  <div class="stage-grid">
+    <button class="stage-btn" data-dan="2"  onclick="startBattle(2)"><span class="dan-num">2</span><span class="dan-label">のだん</span></button>
+    <button class="stage-btn" data-dan="3"  onclick="startBattle(3)"><span class="dan-num">3</span><span class="dan-label">のだん</span></button>
+    <button class="stage-btn" data-dan="4"  onclick="startBattle(4)"><span class="dan-num">4</span><span class="dan-label">のだん</span></button>
+    <button class="stage-btn" data-dan="5"  onclick="startBattle(5)"><span class="dan-num">5</span><span class="dan-label">のだん</span></button>
+    <button class="stage-btn" data-dan="6"  onclick="startBattle(6)"><span class="dan-num">6</span><span class="dan-label">のだん</span></button>
+    <button class="stage-btn" data-dan="7"  onclick="startBattle(7)"><span class="dan-num">7</span><span class="dan-label">のだん</span></button>
+    <button class="stage-btn" data-dan="8"  onclick="startBattle(8)"><span class="dan-num">8</span><span class="dan-label">のだん</span></button>
+    <button class="stage-btn" data-dan="9"  onclick="startBattle(9)"><span class="dan-num">9</span><span class="dan-label">のだん</span></button>
+    <button class="stage-btn ten-btn" data-dan="10" onclick="startBattle(10)"><span class="dan-num">10</span><span class="dan-label">のだん</span></button>
+    <button class="stage-btn all-btn" onclick="startBattle('all')"><span class="dan-num">⚡ ぜんぶ ⚡</span><span class="dan-label">2〜10だん まとめてチャレンジ！</span></button>
+  </div>
+
+  <!-- 最強への道 -->
+  <div class="road-section">
+    <div class="road-title">🏆 さいきょうへの みち</div>
+    <div class="road-progress">
+      <div class="road-dot" data-dan="2">2</div><div class="road-line" data-line="2"></div>
+      <div class="road-dot" data-dan="3">3</div><div class="road-line" data-line="3"></div>
+      <div class="road-dot" data-dan="4">4</div><div class="road-line" data-line="4"></div>
+      <div class="road-dot" data-dan="5">5</div><div class="road-line" data-line="5"></div>
+      <div class="road-dot" data-dan="6">6</div><div class="road-line" data-line="6"></div>
+      <div class="road-dot" data-dan="7">7</div><div class="road-line" data-line="7"></div>
+      <div class="road-dot" data-dan="8">8</div><div class="road-line" data-line="8"></div>
+      <div class="road-dot" data-dan="9">9</div><div class="road-line" data-line="9"></div>
+      <div class="road-dot" data-dan="10">10</div>
+    </div>
+  </div>
+</div><!-- /screen-home -->
+
+
+<!-- ===== バトル画面 ===== -->
+<div class="screen" id="screen-battle">
+  <div class="header">
+    <h1>⚔️ バトルちゅう！</h1>
+  </div>
+
+  <!-- バトル情報バー -->
+  <div class="battle-info-bar">
+    <button class="back-btn" onclick="goHome()">◀ もどる</button>
+    <div class="dan-badge" id="battle-dan-label">4のだん</div>
+    <div class="score-display">
+      <span class="score-num" id="score-correct">0</span>
+      <span>もんせいかい</span>
+    </div>
+  </div>
+
+  <!-- バトルゲージ -->
+  <div class="battle-gauge-area">
+    <div class="gauge-label">
+      <span>バトルゲージ</span>
+      <span id="gauge-text">4 / 10</span>
+    </div>
+    <div class="gauge-bg">
+      <div class="gauge-fill" id="battle-gauge" style="width: 40%"></div>
+    </div>
+  </div>
+
+  <!-- キャラクターエリア -->
+  <div class="characters-area">
+    <!-- ヒーロー -->
+    <div class="char-block hero-block">
+      <div class="char-name">GIGA FALCON</div>
+      <div class="char-img-wrapper" id="hero-char">
+        <img id="hero-img-battle" src="images/hero_red.png" alt="ヒーロー">
+      </div>
+      <div class="hp-bar-wrapper">
+        <div class="hp-bar-bg"><div class="hp-bar-fill" id="hero-hp" style="width:100%"></div></div>
+        <div class="hp-label">HP: 100/100</div>
+      </div>
+    </div>
+
+    <div class="vs-badge">VS</div>
+
+    <!-- 敵キャラ -->
+    <div class="char-block enemy-block">
+      <div class="char-name">ダークボス</div>
+      <div class="enemy-emoji" id="enemy-char">👹</div>
+      <div class="hp-bar-wrapper">
+        <div class="hp-bar-bg"><div class="hp-bar-fill" id="enemy-hp" style="width:70%"></div></div>
+        <div class="hp-label">HP: 70/100</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 問題エリア -->
+  <div class="question-area">
+    <div class="question-small">もんだい：この こたえは？</div>
+    <div class="question-text" id="question-display">
+      4 × 7 = <span class="answer-blank">?</span>
+    </div>
+  </div>
+
+  <!-- 選択ボタン -->
+  <div class="choices-area">
+    <button class="choice-btn" id="choice-0" onclick="selectAnswer(0)">24</button>
+    <button class="choice-btn" id="choice-1" onclick="selectAnswer(1)">28</button>
+    <button class="choice-btn" id="choice-2" onclick="selectAnswer(2)" style="display:none">0</button>
+    <button class="choice-btn" id="choice-3" onclick="selectAnswer(3)" style="display:none">0</button>
+  </div>
+</div><!-- /screen-battle -->
+
+
+<!-- ===== ボス討伐演出画面 ===== -->
+<div class="screen" id="screen-boss">
+  <!-- 背景の星 -->
+  <div class="stars" id="stars-bg"></div>
+
+  <div style="position:relative; z-index:1; text-align:center;">
+    <div class="boss-clear-badge">🏆 ボスを やっつけた！ 🏆</div>
+
+    <div class="boss-hero-img">
+      <img id="hero-img-boss" src="images/hero_blue.png" alt="ヒーロー">
+    </div>
+
+    <div class="boss-title">レベルアップ！！</div>
+    <div class="boss-subtitle">あたらしい ちからを てにいれた！</div>
+
+    <div class="level-up-display">
+      <div class="level-up-label">あなたのレベル</div>
+      <div class="level-up-num">
+        <span>Lv.</span>3
+      </div>
+    </div>
+
+    <div><div class="new-title-badge">✨ 九九のゆうしゃ ✨</div></div>
+
+    <div class="boss-btns">
+      <button class="boss-btn primary" onclick="continueBattle()">
+        ⚡ もっとれんしゅう！
+      </button>
+      <button class="boss-btn secondary" onclick="goHome()">
+        🏠 ホームへもどる
+      </button>
+    </div>
+  </div>
+</div><!-- /screen-boss -->
+
+
+<script>
+  // ===== 定数 =====
+  const GAUGE_MAX = 10; // 10問正解でボス討伐
+
+  // ===== ゲーム状態 =====
+  let currentDan = 4;
+  let currentQuestion = null; // { key, dan, n, answer }
+  let battleGaugeCount = 0;
+  let battleScoreCorrect = 0;
+  let isAnswering = false; // 連打防止
+
+  // ===== LocalStorage ヘルパー =====
+  function loadStorage(key, defaultVal) {
+    try {
+      const v = localStorage.getItem(key);
+      return v ? JSON.parse(v) : defaultVal;
+    } catch(e) { return defaultVal; }
+  }
+  function saveStorage(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
+  }
+
+  // ===== ヒーロー情報ヘルパー =====
+  function getHeroImg(level) {
+    if (level >= 5) return 'images/hero_yellow.png';
+    if (level >= 3) return 'images/hero_blue.png';
+    return 'images/hero_red.png';
+  }
+  function getHeroName(level) {
+    if (level >= 5) return 'GIGA YELLOW AXE';
+    if (level >= 3) return 'GIGA AQUA TRIDENT';
+    return 'GIGA FALCON';
+  }
+  function getHeroTitle(level) {
+    if (level >= 5) return '九九のでんせつ';
+    if (level >= 3) return '九九のゆうしゃ';
+    return '九九のせんし';
+  }
+
+  // ===== ホーム画面をlocalStorageで更新 =====
+  function updateHomeScreen() {
+    // ヒーローステータス
+    const status = loadStorage('hero_status', { level: 1, exp: 0 });
+    const level = status.level;
+    const expNeeded = level * 100;
+    const expPct = Math.min(100, (status.exp / expNeeded) * 100);
+
+    document.getElementById('hero-img-home').src = getHeroImg(level);
+    document.querySelector('#screen-home .hero-name').textContent = getHeroName(level);
+    document.querySelector('#screen-home .level-badge').textContent = 'Lv. ' + level;
+    document.querySelector('#screen-home .level-label').textContent = getHeroTitle(level);
+    document.querySelector('#screen-home .exp-bar-label').textContent =
+      'けいけんち：' + status.exp + ' / ' + expNeeded;
+    document.getElementById('home-exp-bar').style.width = expPct + '%';
+
+    // 段ボタンのクリア状態を更新
+    const DANS = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+    let firstUnclear = null;
+    DANS.forEach(dan => {
+      const cleared = isCleared(dan);
+      if (!cleared && firstUnclear === null) firstUnclear = dan;
+      const btn = document.querySelector(`.stage-btn[data-dan="${dan}"]`);
+      if (!btn) return;
+      btn.classList.remove('cleared', 'current');
+      if (cleared) btn.classList.add('cleared');
+    });
+    // currentクラス：最初の未クリア段
+    if (firstUnclear !== null) {
+      const cur = document.querySelector(`.stage-btn[data-dan="${firstUnclear}"]`);
+      if (cur) cur.classList.add('current');
+    }
+
+    // 道ドット・ラインのクリア状態を更新
+    DANS.forEach((dan, i) => {
+      const cleared = isCleared(dan);
+      const isCurrent = dan === firstUnclear;
+      const dot = document.querySelector(`.road-dot[data-dan="${dan}"]`);
+      if (dot) {
+        dot.classList.remove('cleared', 'current');
+        if (cleared)    dot.classList.add('cleared');
+        else if (isCurrent) dot.classList.add('current');
+      }
+      // ラインは「その段がクリア済み」のとき光らせる
+      const line = document.querySelector(`.road-line[data-line="${dan}"]`);
+      if (line) {
+        line.classList.toggle('cleared', cleared);
+      }
+    });
+  }
+
+  // ===== 音響システム（Web Audio API）=====
+  const Sound = (() => {
+    let _ctx = null, _bgmGain = null, _sfxGain = null;
+    let _bgmActive = false, _bgmType = null, _bgmTimer = null;
+    let _muted = false;
+
+    // 音名→周波数
+    const N = {
+      C4:262, D4:294, E4:330, F4:349, G4:392, A4:440, B4:494,
+      C5:523, D5:587, E5:659, F5:698, G5:784, A5:880, C6:1047
+    };
+
+    // ホームBGM（明るいC長調ループ）
+    const HOME_BGM = [
+      [N.C5,.25],[N.E5,.25],[N.G5,.25],[N.E5,.25],
+      [N.C5,.25],[N.A4,.25],[N.G4,.5 ],
+      [N.F4,.25],[N.A4,.25],[N.C5,.25],[N.A4,.25],
+      [N.G4,.25],[N.E4,.25],[N.C4,.5 ],
+    ];
+
+    // バトルBGM（激しいAマイナーループ）
+    const BATTLE_BGM = [
+      [N.A4,.15],[N.C5,.15],[N.E5,.15],[N.A5,.3 ],
+      [N.G5,.15],[N.E5,.15],[N.C5,.3 ],
+      [N.F4,.15],[N.A4,.15],[N.C5,.15],[N.F5,.3 ],
+      [N.E5,.15],[N.C5,.15],[N.A4,.15],[N.A4,.3 ],
+    ];
+
+    function _init() {
+      if (_ctx) return;
+      try {
+        _ctx = new (window.AudioContext || window.webkitAudioContext)();
+        _bgmGain = _ctx.createGain(); _bgmGain.gain.value = 0.18; _bgmGain.connect(_ctx.destination);
+        _sfxGain = _ctx.createGain(); _sfxGain.gain.value = 0.55; _sfxGain.connect(_ctx.destination);
+        if (_bgmActive && _bgmType && !_muted) _bgmLoop(_bgmType);
+      } catch(e) {}
+    }
+    // 最初のタップで音声初期化（ブラウザ仕様）
+    document.addEventListener('click', _init, { once: true });
+
+    function _tone(freq, dur, type, vol, delay, out) {
+      if (!_ctx || _muted) return;
+      const o = _ctx.createOscillator(), g = _ctx.createGain();
+      o.type = type || 'square'; o.frequency.value = freq;
+      const t = _ctx.currentTime + (delay || 0);
+      g.gain.setValueAtTime(vol || 0.3, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(out || _sfxGain);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+
+    function _bgmLoop(type) {
+      if (!_bgmActive || _bgmType !== type || !_ctx || _muted) return;
+      const notes = type === 'home' ? HOME_BGM : BATTLE_BGM;
+      let t = 0;
+      notes.forEach(([freq, dur]) => {
+        _tone(freq, dur * 0.82, 'square', 0.12, t, _bgmGain);
+        t += dur;
+      });
+      _bgmTimer = setTimeout(() => _bgmLoop(type), (t - 0.05) * 1000);
+    }
+
+    function startBgm(type) {
+      if (_bgmType === type && _bgmActive) return;
+      stopBgm();
+      _bgmActive = true; _bgmType = type;
+      if (_ctx && !_muted) _bgmLoop(type);
+    }
+
+    function stopBgm() {
+      _bgmActive = false; _bgmType = null;
+      if (_bgmTimer) { clearTimeout(_bgmTimer); _bgmTimer = null; }
+    }
+
+    function toggleMute() {
+      _muted = !_muted;
+      if (_bgmGain) _bgmGain.gain.value = _muted ? 0 : 0.18;
+      if (!_muted && _bgmActive && _bgmType && _ctx) _bgmLoop(_bgmType);
+      return _muted;
+    }
+
+    // 効果音
+    function correct()    { _tone(523,.12,'square',.4,0); _tone(659,.12,'square',.4,.1); _tone(784,.2,'square',.4,.2); }
+    function wrong()      { _tone(200,.15,'sawtooth',.3,0); _tone(160,.3,'sawtooth',.25,.12); }
+    function levelUp()    { [262,330,392,523,659,784].forEach((f,i)=>_tone(f,.2,'square',.4,i*.12)); }
+    function bossDefeat() { [523,659,784,659,784,1047].forEach((f,i)=>_tone(f,.25,'square',.4,i*.14)); }
+
+    return { correct, wrong, levelUp, bossDefeat, startBgm, stopBgm, toggleMute };
+  })();
+
+  function onToggleMute() {
+    const muted = Sound.toggleMute();
+    document.getElementById('mute-btn').textContent = muted ? '🔇' : '🔊';
+  }
+
+  // ===== 画面遷移 =====
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+    if      (id === 'screen-home')   Sound.startBgm('home');
+    else if (id === 'screen-battle') Sound.startBgm('battle');
+    else                             Sound.stopBgm();
+  }
+
+  // ===== クリア判定（その段の正解合計が10以上）=====
+  function isCleared(dan) {
+    const progress = loadStorage('kuku_progress', {});
+    let total = 0;
+    for (let n = 1; n <= 10; n++) {
+      const p = progress[dan + 'x' + n];
+      if (p) total += p.correct;
+    }
+    return total >= 10;
+  }
+
+  // ===== 問題生成（苦手問題を50%優先）=====
+  function pickActualDan(dan) {
+    if (dan !== 'all') return dan;
+    const dans = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+    return dans[Math.floor(Math.random() * dans.length)];
+  }
+
+  function generateQuestion(dan) {
+    const actualDan = pickActualDan(dan);
+
+    // 苦手問題を50%の確率で優先出題
+    const weakList = loadStorage('weak_list', []);
+    const prefix = dan === 'all' ? '' : actualDan + 'x';
+    const weakForDan = weakList.filter(k => dan === 'all' || k.startsWith(prefix));
+
+    if (weakForDan.length > 0 && Math.random() < 0.5) {
+      const weakKey = weakForDan[Math.floor(Math.random() * weakForDan.length)];
+      const parts = weakKey.split('x');
+      const wDan = parseInt(parts[0], 10);
+      const n    = parseInt(parts[1], 10);
+      return { key: weakKey, dan: wDan, n, answer: wDan * n };
+    }
+
+    const n = Math.floor(Math.random() * 10) + 1;
+    const answer = actualDan * n;
+    return { key: actualDan + 'x' + n, dan: actualDan, n, answer };
+  }
+
+  // ===== 選択肢生成（必ず正解を含み、ダミーは別の数値）=====
+  function generateChoices(answer, count) {
+    const used = new Set([answer]);
+    const dummies = [];
+    let attempts = 0;
+    while (dummies.length < count - 1 && attempts < 100) {
+      const offset = Math.floor(Math.random() * 15) + 1;
+      const sign = Math.random() < 0.5 ? 1 : -1;
+      const dummy = answer + sign * offset;
+      if (dummy > 0 && !used.has(dummy)) {
+        used.add(dummy);
+        dummies.push(dummy);
+      }
+      attempts++;
+    }
+    // シャッフルして返す
+    return [answer, ...dummies].sort(() => Math.random() - 0.5);
+  }
+
+  // ===== 問題を画面に表示 =====
+  function renderQuestion() {
+    const q = currentQuestion;
+    const isTen = (q.dan === 10);
+    const choiceCount = isTen ? 4 : 2;
+
+    // 問題テキスト
+    document.getElementById('question-display').innerHTML =
+      q.dan + ' × ' + q.n + ' = <span class="answer-blank">?</span>';
+
+    // 選択肢生成
+    const choices = generateChoices(q.answer, choiceCount);
+
+    // ボタンに値をセット（正解・不正解の判定はdata-valueで行う）
+    for (let i = 0; i < 4; i++) {
+      const btn = document.getElementById('choice-' + i);
+      if (i < choiceCount) {
+        btn.style.display = '';
+        btn.textContent = choices[i];
+        btn.dataset.value = choices[i];
+        btn.disabled = false;
+        btn.style.background = '';
+        btn.style.borderColor = '';
+      } else {
+        btn.style.display = 'none';
+      }
+    }
+  }
+
+  // ===== ゲージ更新 =====
+  function updateGauge(count) {
+    const pct = Math.min(100, (count / GAUGE_MAX) * 100);
+    document.getElementById('battle-gauge').style.width = pct + '%';
+    document.getElementById('gauge-text').textContent = count + ' / ' + GAUGE_MAX;
+  }
+
+  // ===== バトル開始 =====
+  function startBattle(dan) {
+    currentDan = dan;
+    battleGaugeCount = 0;
+    battleScoreCorrect = 0;
+    isAnswering = false;
+
+    const label = dan === 'all' ? 'ぜんぶのだん' : dan + 'のだん';
+    document.getElementById('battle-dan-label').textContent = label;
+    document.getElementById('score-correct').textContent = '0';
+
+    updateGauge(0);
+
+    // 敵・ヒーローHP リセット
+    document.getElementById('enemy-hp').style.width = '100%';
+    document.querySelector('#screen-battle .enemy-block .hp-label').textContent = 'HP: 100/100';
+    document.getElementById('hero-hp').style.width = '100%';
+    document.querySelector('#screen-battle .hero-block .hp-label').textContent = 'HP: 100/100';
+
+    // バトル画面のヒーロー画像・名前をレベルに合わせて更新
+    const status = loadStorage('hero_status', { level: 1, exp: 0 });
+    document.getElementById('hero-img-battle').src = getHeroImg(status.level);
+    document.querySelector('#screen-battle .hero-block .char-name').textContent = getHeroName(status.level);
+
+    currentQuestion = generateQuestion(dan);
+    renderQuestion();
+    showScreen('screen-battle');
+  }
+
+  // ===== 答えを選ぶ =====
+  function selectAnswer(idx) {
+    if (isAnswering) return;
+    isAnswering = true;
+
+    const btn = document.getElementById('choice-' + idx);
+    const selected = parseInt(btn.dataset.value, 10);
+    const q = currentQuestion;
+    const isCorrect = (selected === q.answer);
+
+    // ボタンを一時的に無効化（連打防止）
+    for (let i = 0; i < 4; i++) {
+      const b = document.getElementById('choice-' + i);
+      if (b.style.display !== 'none') b.disabled = true;
+    }
+
+    // LocalStorage に記録
+    const progress = loadStorage('kuku_progress', {});
+    if (!progress[q.key]) progress[q.key] = { correct: 0, wrong: 0 };
+    const weakList = loadStorage('weak_list', []);
+
+    if (isCorrect) {
+      progress[q.key].correct++;
+      // 3回以上正解したら苦手リストから外す
+      const wi = weakList.indexOf(q.key);
+      if (wi !== -1 && progress[q.key].correct >= 3) weakList.splice(wi, 1);
+      saveStorage('kuku_progress', progress);
+      saveStorage('weak_list', weakList);
+
+      // ゲージ加算
+      battleGaugeCount++;
+      battleScoreCorrect++;
+      document.getElementById('score-correct').textContent = battleScoreCorrect;
+      updateGauge(battleGaugeCount);
+
+      // 敵HP 減少
+      const enemyHpPct = Math.max(0, 100 - (battleGaugeCount / GAUGE_MAX) * 100);
+      document.getElementById('enemy-hp').style.width = enemyHpPct + '%';
+      document.querySelector('#screen-battle .enemy-block .hp-label').textContent =
+        'HP: ' + Math.round(enemyHpPct) + '/100';
+
+      // アニメーション
+      showFeedback(true);
+      const heroChar = document.getElementById('hero-char');
+      heroChar.classList.add('anim-hero-attack');
+      setTimeout(() => heroChar.classList.remove('anim-hero-attack'), 600);
+
+    } else {
+      progress[q.key].wrong++;
+      if (!weakList.includes(q.key)) weakList.push(q.key);
+      saveStorage('kuku_progress', progress);
+      saveStorage('weak_list', weakList);
+
+      showFeedback(false);
+      // 敵が攻撃→ヒーローがダメージ
+      const enemyChar = document.getElementById('enemy-char');
+      enemyChar.classList.add('anim-enemy-attack');
+      setTimeout(() => enemyChar.classList.remove('anim-enemy-attack'), 600);
+      const heroChar = document.getElementById('hero-char');
+      setTimeout(() => {
+        heroChar.classList.add('anim-shake');
+        setTimeout(() => heroChar.classList.remove('anim-shake'), 500);
+      }, 200);
+    }
+
+    // 次の問題 or ボス討伐へ
+    setTimeout(() => {
+      isAnswering = false;
+      if (battleGaugeCount >= GAUGE_MAX) {
+        showBossDefeat();
+      } else {
+        currentQuestion = generateQuestion(currentDan);
+        renderQuestion();
+      }
+    }, 1200);
+  }
+
+  // ===== フィードバック表示 =====
+  function showFeedback(isCorrect) {
+    const overlay = document.getElementById('feedback-overlay');
+    const emoji = document.getElementById('feedback-emoji');
+    const text = document.getElementById('feedback-text');
+    if (isCorrect) {
+      Sound.correct();
+      overlay.className = 'feedback-overlay correct';
+      emoji.textContent = '⚡';
+      text.textContent = 'せいかい！ こうげき！';
+    } else {
+      Sound.wrong();
+      overlay.className = 'feedback-overlay wrong';
+      emoji.textContent = '💥';
+      text.textContent = 'ざんねん… がんばれ！';
+    }
+    overlay.classList.add('show');
+    setTimeout(() => overlay.classList.remove('show'), 1100);
+  }
+
+  // ===== ボス討伐演出・レベルアップ処理 =====
+  function showBossDefeat() {
+    // EXP加算
+    const gainedExp = battleScoreCorrect * 10;
+    const status = loadStorage('hero_status', { level: 1, exp: 0 });
+    const oldLevel = status.level;
+
+    status.exp += gainedExp;
+
+    // レベルアップチェック（複数段階対応）
+    while (status.exp >= status.level * 100) {
+      status.exp -= status.level * 100;
+      status.level++;
+    }
+    saveStorage('hero_status', status);
+
+    const leveledUp = status.level > oldLevel;
+    const newImg = getHeroImg(status.level);
+
+    // ボス画面を実データで更新
+    document.getElementById('hero-img-boss').src = newImg;
+    document.querySelector('.level-up-num').innerHTML = '<span>Lv.</span>' + status.level;
+    document.querySelector('.new-title-badge').textContent = '✨ ' + getHeroTitle(status.level) + ' ✨';
+
+    if (leveledUp) {
+      Sound.levelUp();
+      document.querySelector('.boss-title').textContent = 'レベルアップ！！';
+      document.querySelector('.boss-subtitle').textContent = 'あたらしい ちからを てにいれた！';
+    } else {
+      Sound.bossDefeat();
+      document.querySelector('.boss-title').textContent = 'ボスをやっつけた！';
+      document.querySelector('.boss-subtitle').textContent =
+        'よくがんばった！ けいけんち +' + gainedExp;
+    }
+
+    showScreen('screen-boss');
+  }
+
+  // ===== ホームへ戻る =====
+  function goHome() {
+    updateHomeScreen();
+    showScreen('screen-home');
+  }
+
+  // ===== 続けてバトル =====
+  function continueBattle() { startBattle(currentDan); }
+
+  // ===== 起動時：ホーム画面を最新状態に =====
+  updateHomeScreen();
+
+  // ===== 星エフェクト生成 =====
+  (function initStars() {
+    const container = document.getElementById('stars-bg');
+    for (let i = 0; i < 30; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      star.style.left = Math.random() * 100 + '%';
+      star.style.top = Math.random() * 100 + '%';
+      star.style.animationDelay = Math.random() * 3 + 's';
+      star.style.animationDuration = (2 + Math.random() * 2) + 's';
+      const size = 2 + Math.random() * 4;
+      star.style.width = size + 'px';
+      star.style.height = size + 'px';
+      container.appendChild(star);
+    }
+  })();
+</script>
+</body>
+</html>

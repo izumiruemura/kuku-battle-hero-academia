@@ -1,0 +1,9 @@
+# バックアップ画像（不要）
+images/backup/
+
+# 元の高解像度画像（サイズ大・不要）
+images/Images/
+
+# OS生成ファイル
+.DS_Store
+Thumbs.db
